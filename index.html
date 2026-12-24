@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>霓虹之城 NEON CITY — 开放世界驾驶</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070a14'/%3E%3Crect x='6' y='14' width='20' height='11' rx='2' fill='%23ff2e7e'/%3E%3Crect x='9' y='8' width='14' height='7' rx='2' fill='%232ee6ff'/%3E%3C/svg%3E">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #05060a; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
@@ -11,18 +12,24 @@
 
   /* ---------- HUD ---------- */
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; color: #e8ecf2; }
+  #vignette { position: absolute; inset: 0;
+              background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(2,4,12,.38) 100%); }
+
+  .glass { background: rgba(10,16,28,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+           border: 1px solid rgba(130,200,255,.22); box-shadow: 0 4px 24px rgba(0,10,40,.35); }
 
   #minimap-wrap { position: absolute; top: 16px; left: 16px; }
-  #minimap { width: 190px; height: 190px; border-radius: 10px; border: 2px solid rgba(120,200,255,.55);
-             background: rgba(8,12,20,.72); box-shadow: 0 0 18px rgba(0,140,255,.25); }
+  #minimap { width: 190px; height: 190px; border-radius: 12px; border: 2px solid rgba(120,200,255,.55);
+             background: rgba(8,12,20,.72); box-shadow: 0 0 18px rgba(0,140,255,.25), inset 0 0 24px rgba(0,60,120,.25); }
   #compass { text-align: center; font-size: 11px; letter-spacing: 4px; color: #9fd4ff; margin-top: 3px; text-shadow: 0 0 6px rgba(0,150,255,.8); }
 
   #stats { position: absolute; top: 16px; right: 18px; text-align: right; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
-  #stats .money { font-size: 26px; font-weight: 700; color: #7dffa0; letter-spacing: 1px; }
+  #stats .money { font-size: 26px; font-weight: 700; color: #7dffa0; letter-spacing: 1px;
+                  text-shadow: 0 0 12px rgba(60,255,130,.5); }
   #stats .clock { font-size: 14px; color: #cfe2ff; margin-top: 2px; }
   #stats .fps { font-size: 11px; color: #7a8aa0; margin-top: 4px; }
 
-  /* 通缉星 / 车体损伤（ROADMAP #1 #2） */
+  /* 通缉星 / 车体损伤（ROADMAP #1 #2, by 总监） */
   #stats .wanted { font-size: 20px; letter-spacing: 3px; color: #4a5568; margin-top: 6px;
                    text-shadow: 0 0 8px rgba(0,0,0,.9); }
   #stats .wanted.on { color: #ffd257; text-shadow: 0 0 12px rgba(255,180,60,.75); }
@@ -33,32 +40,33 @@
   #car-hp .fill { height: 100%; width: 100%; background: #6fe0ff; transition: width .18s, background .3s; }
 
   #mission-box { position: absolute; top: 110px; right: 18px; max-width: 300px; text-align: right;
-                 background: rgba(10,14,24,.62); border: 1px solid rgba(255,210,90,.4); border-radius: 8px;
-                 padding: 10px 14px; display: none; }
+                 border-radius: 10px; padding: 10px 14px; display: none; }
   #mission-box .title { color: #ffd95a; font-size: 14px; font-weight: 600; }
   #mission-box .desc { color: #dfe8f5; font-size: 13px; margin-top: 4px; }
-  #mission-box .timer { color: #ff8f6a; font-size: 18px; font-weight: 700; margin-top: 4px; }
+  #mission-box .timer { color: #ff8f6a; font-size: 18px; font-weight: 700; margin-top: 4px;
+                        font-variant-numeric: tabular-nums; }
   #mission-box .dist { color: #9fd4ff; font-size: 12px; margin-top: 2px; }
 
   #speedo { position: absolute; right: 22px; bottom: 20px; text-align: right; display: none;
             text-shadow: 0 1px 4px rgba(0,0,0,.85); }
-  #speedo .val { font-size: 44px; font-weight: 800; color: #eaf4ff; font-variant-numeric: tabular-nums; }
+  #speedo .val { font-size: 46px; font-weight: 800; color: #eaf4ff; font-variant-numeric: tabular-nums;
+                 transition: color .25s, text-shadow .25s; }
+  #speedo .val.hot { color: #ff5a9e; text-shadow: 0 0 18px rgba(255,90,158,.65); }
   #speedo .unit { font-size: 12px; color: #9fd4ff; letter-spacing: 2px; }
   #speedo .gear { font-size: 12px; color: #ffd95a; margin-top: 2px; }
 
   #center-msg { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%);
-                font-size: 22px; font-weight: 600; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.9);
+                font-size: 24px; font-weight: 600; color: #fff; text-shadow: 0 0 14px rgba(0,0,0,.9), 0 0 40px rgba(60,140,255,.4);
                 opacity: 0; transition: opacity .4s; white-space: nowrap; }
   #center-msg.show { opacity: 1; }
   #center-msg .sub { display: block; font-size: 13px; font-weight: 400; color: #ffd95a; margin-top: 6px; text-align: center; }
 
   #controls-hint { position: absolute; left: 16px; bottom: 16px; font-size: 12px; color: #8fa2bd;
-                   background: rgba(8,12,20,.55); border-radius: 8px; padding: 8px 12px; line-height: 1.7; }
+                   border-radius: 10px; padding: 9px 13px; line-height: 1.7; }
   #controls-hint b { color: #cfe2ff; font-weight: 600; }
 
   #help-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
-                background: rgba(10,14,24,.92); border: 1px solid rgba(120,200,255,.4); border-radius: 12px;
-                padding: 26px 34px; display: none; z-index: 20; color: #dfe8f5; }
+                border-radius: 12px; padding: 26px 34px; display: none; z-index: 20; color: #dfe8f5; }
   #help-panel h2 { color: #9fd4ff; font-size: 18px; margin-bottom: 12px; letter-spacing: 2px; }
   #help-panel table { border-collapse: collapse; font-size: 13px; }
   #help-panel td { padding: 5px 14px 5px 0; }
@@ -70,12 +78,16 @@
            cursor: pointer; transition: opacity .8s; }
   #intro.hide { opacity: 0; pointer-events: none; }
   #intro h1 { font-size: 64px; font-weight: 900; letter-spacing: 10px; color: #eaf4ff;
-              text-shadow: 0 0 24px #2b8aff, 0 0 60px #1650c8, 0 0 120px #1040a0; }
+              text-shadow: 0 0 24px #2b8aff, 0 0 60px #1650c8, 0 0 120px #1040a0;
+              animation: neonBreath 4s ease-in-out infinite; }
   #intro h1 span { color: #ff5a9e; text-shadow: 0 0 24px #ff2e7e, 0 0 60px #c8105a; }
+  @keyframes neonBreath { 0%,100% { filter: brightness(1);} 50% { filter: brightness(1.22);} }
   #intro .tag { margin-top: 14px; color: #9fd4ff; letter-spacing: 6px; font-size: 14px; }
   #intro .start { margin-top: 60px; font-size: 16px; color: #ffd95a; letter-spacing: 3px;
                   border: 1px solid rgba(255,217,90,.5); border-radius: 30px; padding: 12px 38px;
                   animation: pulse 2s infinite; }
+  #intro .cityscape { position: absolute; bottom: 0; left: 0; right: 0; height: 180px; opacity: .8;
+                      background: linear-gradient(to top, rgba(5,6,10,.95) 0%, transparent 100%); }
   @keyframes pulse { 0%,100% { box-shadow: 0 0 0 rgba(255,217,90,.0);} 50% { box-shadow: 0 0 26px rgba(255,217,90,.45);} }
   #intro .credit { position: absolute; bottom: 24px; font-size: 11px; color: #5a6a80; letter-spacing: 2px; }
 </style>
@@ -84,6 +96,7 @@
 <canvas id="game-canvas"></canvas>
 
 <div id="hud">
+  <div id="vignette"></div>
   <div id="minimap-wrap">
     <canvas id="minimap" width="190" height="190"></canvas>
     <div id="compass">N</div>
@@ -95,7 +108,7 @@
     <div class="wanted" id="wanted">☆☆☆☆☆</div>
     <div id="car-hp"><div class="fill"></div></div>
   </div>
-  <div id="mission-box">
+  <div id="mission-box" class="glass">
     <div class="title" id="mission-title"></div>
     <div class="desc" id="mission-desc"></div>
     <div class="timer" id="mission-timer"></div>
@@ -107,11 +120,11 @@
     <div class="gear" id="gear-label">D</div>
   </div>
   <div id="center-msg"></div>
-  <div id="controls-hint">
+  <div id="controls-hint" class="glass">
     <b>WASD</b> 移动/驾驶 · <b>E</b> 上/下车 · <b>Shift</b> 冲刺 · <b>空格</b> 手刹<br>
     <b>M</b> 任务 · <b>Q</b> 喇叭 · <b>N</b> 音乐 · <b>H</b> 帮助 · <b>P</b> 暂停
   </div>
-  <div id="help-panel">
+  <div id="help-panel" class="glass">
     <h2>霓虹之城 · 操作手册</h2>
     <table>
       <tr><td class="k">W / S</td><td>前进 / 刹车·倒车</td></tr>
@@ -134,7 +147,8 @@
   <h1>NEON <span>CITY</span></h1>
   <div class="tag">霓 虹 之 城 · 开 放 世 界 驾 驶</div>
   <div class="start">点 击 开 始</div>
-  <div class="credit">QWENWORK AI · PROCEDURAL OPEN WORLD · v1.0</div>
+  <div class="cityscape"></div>
+  <div class="credit">QWENWORK AI · PROCEDURAL OPEN WORLD · v1.1</div>
 </div>
 
 <script>
