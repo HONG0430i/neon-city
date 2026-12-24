@@ -224,7 +224,8 @@ function buildCity() {
         wallGeoms.push(g);
         colliders.push({ minX: lot.x - lot.w/2, maxX: lot.x + lot.w/2, minZ: lot.z - lot.d/2, maxZ: lot.z + lot.d/2 });
         if (h > 24 && Math.random() < 0.42) signAnchors.push({ x: lot.x, z: lot.z, w: lot.w, d: lot.d, h, cx, cz });
-        if (h > 58 && Math.random() < 0.55) {
+        if (Math.random() < 0.5) signAnchors.push({ x: lot.x, z: lot.z, w: lot.w, d: lot.d, h: 7, cx, cz, store: true });
+        if (h > 50 && Math.random() < 0.7) {
           roofAnchors.push({ x: lot.x, z: lot.z, h });
           beaconPos.push(lot.x, h + 2.2, lot.z);
         }
@@ -394,6 +395,11 @@ const tailGlowMat = new THREE.SpriteMaterial({
   map: radialGlowTexture('#ff2200'), transparent: true, opacity: 0,
   blending: THREE.AdditiveBlending, depthWrite: false
 });
+/* 车头地面光池(夜间照亮前方路面) */
+const poolMat = new THREE.MeshBasicMaterial({
+  map: radialGlowTexture('#ffe8b0'), color: 0xffe8b0, transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
 
 /* ---- 霓虹招牌 ---- */
 const NEON_WORDS = ['霓虹','夜市','酒家','龙','电玩','拉面','旅社','药堂','武馆','茶','网吧','KTV','24H','HOTEL','BAR','影院'];
@@ -459,17 +465,21 @@ function buildNeonSigns(facades, roofs) {
     { rot: Math.PI/2,  dx: 1,  dz: 0,  expo: a => (a.cx + 23) - (a.x + a.w / 2) },
     { rot: -Math.PI/2, dx: -1, dz: 0,  expo: a => (a.x - a.w / 2) - (a.cx - 23) }
   ];
-  for (const a of facades.slice(0, 110)) {
-    let best = faces[0], bv = -1;
-    for (const f of faces) { const v = f.expo(a); if (v > bv) { bv = v; best = f; } }
+  for (const a of facades) {
+    let best = faces[0], bv = 1e9;                        // 取离街区边缘最近(最临街)的面
+    for (const f of faces) { const v = f.expo(a); if (v < bv) { bv = v; best = f; } }
     const d = pick(designs);
     const off = 0.16;
     const px = a.x + best.dx * (a.w / 2 + off * Math.abs(best.dx));
     const pz = a.z + best.dz * (a.d / 2 + off * Math.abs(best.dz));
-    place(d, px, a.h * rand(0.42, 0.72), pz, best.rot, rand(0.9, 1.5));
+    if (a.store) {
+      place(d, px, rand(2.6, 5.2), pz, best.rot, rand(0.8, 1.2));   // 底层店面招牌
+    } else {
+      place(d, px, a.h * rand(0.42, 0.72), pz, best.rot, rand(0.9, 1.5));
+    }
   }
   /* 屋顶大牌: 立在楼顶边缘 */
-  for (const a of roofs.slice(0, 26)) {
+  for (const a of roofs.slice(0, 40)) {
     const d = pick(designs.filter(x => !x.vertical));
     const rot = pick([0, Math.PI/2, Math.PI, -Math.PI/2]);
     place(d, a.x, a.h + 1.9, a.z, rot, rand(1.6, 2.6));
@@ -520,7 +530,7 @@ function buildBeacons(posArray) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(posArray, 3));
   window.__beacons = new THREE.Points(geo, new THREE.PointsMaterial({
-    color: 0xff3030, size: 3.2, transparent: true, opacity: 0.2, depthWrite: false
+    color: 0xff3030, size: 4.6, transparent: true, opacity: 0.2, depthWrite: false
   }));
   scene.add(window.__beacons);
 }
@@ -608,6 +618,10 @@ function makeCar(color) {
     s.position.set(-2.42, 1.0, hz);
     g.add(s);
   }
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 3.4), poolMat);
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(4.8, 0.08, 0);
+  g.add(pool);
   g.userData = { wheels, hlMat, tlMat };
   return g;
 }
@@ -825,6 +839,7 @@ function updateDayNight(dt) {
   }
   headGlowMat.opacity = night * 0.85;
   tailGlowMat.opacity = night * 0.55;
+  poolMat.opacity = night * 0.42;
 
   /* 玩家车大灯(夜间) */
   if (player.mode === 'car' && player.car) {
