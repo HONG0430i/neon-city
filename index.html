@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>霓虹之城 NEON CITY — 开放世界驾驶</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #05060a; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+  #game-canvas { display: block; width: 100%; height: 100%; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; color: #e8ecf2; }
+
+  #minimap-wrap { position: absolute; top: 16px; left: 16px; }
+  #minimap { width: 190px; height: 190px; border-radius: 10px; border: 2px solid rgba(120,200,255,.55);
+             background: rgba(8,12,20,.72); box-shadow: 0 0 18px rgba(0,140,255,.25); }
+  #compass { text-align: center; font-size: 11px; letter-spacing: 4px; color: #9fd4ff; margin-top: 3px; text-shadow: 0 0 6px rgba(0,150,255,.8); }
+
+  #stats { position: absolute; top: 16px; right: 18px; text-align: right; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  #stats .money { font-size: 26px; font-weight: 700; color: #7dffa0; letter-spacing: 1px; }
+  #stats .clock { font-size: 14px; color: #cfe2ff; margin-top: 2px; }
+  #stats .fps { font-size: 11px; color: #7a8aa0; margin-top: 4px; }
+
+  #mission-box { position: absolute; top: 110px; right: 18px; max-width: 300px; text-align: right;
+                 background: rgba(10,14,24,.62); border: 1px solid rgba(255,210,90,.4); border-radius: 8px;
+                 padding: 10px 14px; display: none; }
+  #mission-box .title { color: #ffd95a; font-size: 14px; font-weight: 600; }
+  #mission-box .desc { color: #dfe8f5; font-size: 13px; margin-top: 4px; }
+  #mission-box .timer { color: #ff8f6a; font-size: 18px; font-weight: 700; margin-top: 4px; }
+  #mission-box .dist { color: #9fd4ff; font-size: 12px; margin-top: 2px; }
+
+  #speedo { position: absolute; right: 22px; bottom: 20px; text-align: right; display: none;
+            text-shadow: 0 1px 4px rgba(0,0,0,.85); }
+  #speedo .val { font-size: 44px; font-weight: 800; color: #eaf4ff; font-variant-numeric: tabular-nums; }
+  #speedo .unit { font-size: 12px; color: #9fd4ff; letter-spacing: 2px; }
+  #speedo .gear { font-size: 12px; color: #ffd95a; margin-top: 2px; }
+
+  #center-msg { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%);
+                font-size: 22px; font-weight: 600; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.9);
+                opacity: 0; transition: opacity .4s; white-space: nowrap; }
+  #center-msg.show { opacity: 1; }
+  #center-msg .sub { display: block; font-size: 13px; font-weight: 400; color: #ffd95a; margin-top: 6px; text-align: center; }
+
+  #controls-hint { position: absolute; left: 16px; bottom: 16px; font-size: 12px; color: #8fa2bd;
+                   background: rgba(8,12,20,.55); border-radius: 8px; padding: 8px 12px; line-height: 1.7; }
+  #controls-hint b { color: #cfe2ff; font-weight: 600; }
+
+  #help-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+                background: rgba(10,14,24,.92); border: 1px solid rgba(120,200,255,.4); border-radius: 12px;
+                padding: 26px 34px; display: none; z-index: 20; color: #dfe8f5; }
+  #help-panel h2 { color: #9fd4ff; font-size: 18px; margin-bottom: 12px; letter-spacing: 2px; }
+  #help-panel table { border-collapse: collapse; font-size: 13px; }
+  #help-panel td { padding: 5px 14px 5px 0; }
+  #help-panel td.k { color: #ffd95a; font-weight: 700; white-space: nowrap; }
+
+  /* ---------- 标题屏 ---------- */
+  #intro { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
+           align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 35%, #101b33 0%, #05060a 70%);
+           cursor: pointer; transition: opacity .8s; }
+  #intro.hide { opacity: 0; pointer-events: none; }
+  #intro h1 { font-size: 64px; font-weight: 900; letter-spacing: 10px; color: #eaf4ff;
+              text-shadow: 0 0 24px #2b8aff, 0 0 60px #1650c8, 0 0 120px #1040a0; }
+  #intro h1 span { color: #ff5a9e; text-shadow: 0 0 24px #ff2e7e, 0 0 60px #c8105a; }
+  #intro .tag { margin-top: 14px; color: #9fd4ff; letter-spacing: 6px; font-size: 14px; }
+  #intro .start { margin-top: 60px; font-size: 16px; color: #ffd95a; letter-spacing: 3px;
+                  border: 1px solid rgba(255,217,90,.5); border-radius: 30px; padding: 12px 38px;
+                  animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 rgba(255,217,90,.0);} 50% { box-shadow: 0 0 26px rgba(255,217,90,.45);} }
+  #intro .credit { position: absolute; bottom: 24px; font-size: 11px; color: #5a6a80; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<div id="hud">
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="190" height="190"></canvas>
+    <div id="compass">N</div>
+  </div>
+  <div id="stats">
+    <div class="money">$ <span id="money">0</span></div>
+    <div class="clock"><span id="clock">10:00</span> · 第 <span id="day">1</span> 天</div>
+    <div class="fps">FPS <span id="fps">--</span></div>
+  </div>
+  <div id="mission-box">
+    <div class="title" id="mission-title"></div>
+    <div class="desc" id="mission-desc"></div>
+    <div class="timer" id="mission-timer"></div>
+    <div class="dist" id="mission-dist"></div>
+  </div>
+  <div id="speedo">
+    <div class="val"><span id="speed-val">0</span></div>
+    <div class="unit">KM/H</div>
+    <div class="gear" id="gear-label">D</div>
+  </div>
+  <div id="center-msg"></div>
+  <div id="controls-hint">
+    <b>WASD</b> 移动/驾驶 · <b>E</b> 上/下车 · <b>Shift</b> 冲刺 · <b>空格</b> 手刹<br>
+    <b>M</b> 任务 · <b>Q</b> 喇叭 · <b>N</b> 音乐 · <b>H</b> 帮助 · <b>P</b> 暂停
+  </div>
+  <div id="help-panel">
+    <h2>霓虹之城 · 操作手册</h2>
+    <table>
+      <tr><td class="k">W / S</td><td>前进 / 刹车·倒车</td></tr>
+      <tr><td class="k">A / D</td><td>转向 / 行走转向</td></tr>
+      <tr><td class="k">Shift</td><td>冲刺（步行）</td></tr>
+      <tr><td class="k">空格</td><td>手刹（漂移）</td></tr>
+      <tr><td class="k">E</td><td>上车 / 下车（可拦下路上任何车）</td></tr>
+      <tr><td class="k">M</td><td>接取新任务 / 放弃当前任务</td></tr>
+      <tr><td class="k">Q</td><td>喇叭</td></tr>
+      <tr><td class="k">N</td><td>背景音乐 开/关</td></tr>
+      <tr><td class="k">H</td><td>显示/隐藏本手册</td></tr>
+      <tr><td class="k">P</td><td>暂停</td></tr>
+    </table>
+  </div>
+</div>
+
+<div id="intro">
+  <h1>NEON <span>CITY</span></h1>
+  <div class="tag">霓 虹 之 城 · 开 放 世 界 驾 驶</div>
+  <div class="start">点 击 开 始</div>
+  <div class="credit">QWENWORK AI · PROCEDURAL OPEN WORLD · v1.0</div>
+</div>
+
+<script>
+/* 开发辅助: 运行时错误浮层 */
+window.addEventListener('error', e => {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:0;bottom:0;z-index:999;background:rgba(180,20,20,.92);color:#fff;font:12px monospace;padding:6px 10px;max-width:90%;';
+  d.textContent = 'ERROR: ' + e.message + ' @ ' + (e.filename||'') + ':' + e.lineno;
+  document.body.appendChild(d);
+});
+</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/BufferGeometryUtils.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
