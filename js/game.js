@@ -140,6 +140,7 @@ function buildCity() {
 
   const wallGeoms = [], curbGeoms = [], grassGeoms = [], poleGeoms = [], headGeoms = [];
   const lampGlowPos = [];
+  const aspectGeoms = { NS: {red:[],yellow:[],green:[]}, EW: {red:[],yellow:[],green:[]} };
   const trunkMats = [], leafMats = [], leafColors = [];
 
   /* 楼体颜色 */
@@ -151,12 +152,15 @@ function buildCity() {
     return c || parks.some(p => p.bi === bi && p.bj === bj);
   };
 
-  // 随机公园
+  // 随机公园 + 中央广场(4块)
   while (parks.length < 6) {
     const bi = randi(0, 9), bj = randi(0, 9);
-    if (!parks.some(p => p.bi === bi && p.bj === bj) && !(Math.abs(bi-4.5)<1 && Math.abs(bj-4.5)<1))
+    if (!parks.some(p => p.bi === bi && p.bj === bj) && !(bi>=4&&bi<=5&&bj>=4&&bj<=5))
       parks.push({ bi, bj });
   }
+  for (const [bi, bj] of [[4,4],[4,5],[5,4],[5,5]]) parks.push({ bi, bj, plaza: true });
+
+  const signAnchors = [], roofAnchors = [], beaconPos = [];
 
   for (let bi = 0; bi < GRID; bi++) {
     for (let bj = 0; bj < GRID; bj++) {
@@ -168,12 +172,12 @@ function buildCity() {
       curbGeoms.push(curb);
 
       if (isPark(bi, bj)) {          /* 公园: 草地+树 */
-        parks.filter(p => p.bi === bi && p.bj === bj).forEach(p => { p.x = cx; p.z = cz; });
-        if (Math.abs(bi-4.5)<1 && Math.abs(bj-4.5)<1) parks.push({ x: cx, z: cz, bi, bj, plaza: true });
+        const p = parks.find(p => p.bi === bi && p.bj === bj);
+        if (p) { p.x = cx; p.z = cz; }
         const g = new THREE.BoxGeometry(38, 0.06, 38);
         g.translate(cx, 0.36, cz);
         grassGeoms.push(g);
-        const nTrees = (Math.abs(bi-4.5)<1 && Math.abs(bj-4.5)<1) ? 10 : randi(9, 14);
+        const nTrees = p.plaza ? 10 : randi(9, 14);
         for (let t = 0; t < nTrees; t++) {
           const tx = cx + rand(-16, 16), tz = cz + rand(-16, 16);
           const s = rand(0.8, 1.4);
@@ -219,16 +223,22 @@ function buildCity() {
         g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         wallGeoms.push(g);
         colliders.push({ minX: lot.x - lot.w/2, maxX: lot.x + lot.w/2, minZ: lot.z - lot.d/2, maxZ: lot.z + lot.d/2 });
+        if (h > 24 && Math.random() < 0.42) signAnchors.push({ x: lot.x, z: lot.z, w: lot.w, d: lot.d, h, cx, cz });
+        if (h > 58 && Math.random() < 0.55) {
+          roofAnchors.push({ x: lot.x, z: lot.z, h });
+          beaconPos.push(lot.x, h + 2.2, lot.z);
+        }
       }
     }
   }
 
-  /* -- 路灯(路口四角中取两角) -- */
+  /* -- 路灯(路口四角中取两角) + 红绿灯(挂同一根杆) -- */
   for (let i = 0; i <= GRID; i++) {
     for (let j = 0; j <= GRID; j++) {
       const ix = lineCoord(i), iz = lineCoord(j);
       for (const s of [[-1,-1],[1,1]]) {
         const lx = ix + s[0] * (ROAD/2 + 1.2), lz = iz + s[1] * (ROAD/2 + 1.2);
+        const orient = (s[0] === -1) ? 'NS' : 'EW';       // 该杆负责的红绿灯朝向组
         const pole = new THREE.CylinderGeometry(0.09, 0.12, 6, 6);
         pole.translate(lx, 3, lz);
         poleGeoms.push(pole);
@@ -242,6 +252,20 @@ function buildCity() {
         head.translate(lx - s[0]*1.5, 5.9, lz - s[1]*1.5);
         headGeoms.push(head);
         lampGlowPos.push(lx - s[0]*1.5, 5.8, lz - s[1]*1.5);
+        /* 红绿灯灯箱(挂在杆中部, 朝向路面) */
+        const box = new THREE.BoxGeometry(0.34, 1.0, 0.34);
+        const bx = lx - s[0]*1.0, bz = lz - s[1]*1.0;
+        box.translate(bx, 4.35, bz);
+        poleGeoms.push(box);
+        const armT = new THREE.BoxGeometry(0.08, 0.08, 0.9);
+        armT.rotateY(Math.atan2(-s[0], -s[1]));
+        armT.translate(lx - s[0]*0.5, 4.85, lz - s[1]*0.5);
+        poleGeoms.push(armT);
+        for (const [color, cy] of [['red',4.6],['yellow',4.32],['green',4.04]]) {
+          const sg = new THREE.SphereGeometry(0.26, 8, 6);
+          sg.translate(bx, cy, bz);
+          aspectGeoms[orient][color].push(sg);
+        }
       }
     }
   }
@@ -335,6 +359,201 @@ function buildCity() {
     color: 0xdfe8ff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false
   }));
   scene.add(window.__stars);
+
+  /* -- v1.1 装饰: 红绿灯 / 霓虹招牌 / 楼顶警示灯 / 云 -- */
+  buildTrafficLightMeshes(aspectGeoms);
+  buildNeonSigns(signAnchors, roofAnchors);
+  buildBeacons(beaconPos);
+  buildClouds();
+}
+
+/* =========================================================================
+ * 2.5 装饰系统: 霓虹招牌 / 红绿灯 / 云 / 楼顶警示灯  (v1.1)
+ * ========================================================================= */
+let worldT = 0;                                    // 世界累计时间(红绿灯相位/灯闪烁用)
+let tlPhase = { NS: 'green', EW: 'red' };
+const TL_COLORS = { red: 0xff3b30, yellow: 0xffcc00, green: 0x35d460 };
+
+function radialGlowTexture(hex) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, hex + 'ff');
+  g.addColorStop(0.35, hex + '80');
+  g.addColorStop(1, hex + '00');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+/* 车灯光晕共享材质(所有车共用 → 每帧只改 2 个 opacity) */
+const headGlowMat = new THREE.SpriteMaterial({
+  map: radialGlowTexture('#fff0c0'), transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const tailGlowMat = new THREE.SpriteMaterial({
+  map: radialGlowTexture('#ff2200'), transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+
+/* ---- 霓虹招牌 ---- */
+const NEON_WORDS = ['霓虹','夜市','酒家','龙','电玩','拉面','旅社','药堂','武馆','茶','网吧','KTV','24H','HOTEL','BAR','影院'];
+const NEON_COLORS = ['#ff2e7e', '#2ee6ff', '#ffd94a', '#7dff5a', '#b46bff', '#ff8a3d'];
+
+function makeNeonTexture(word, color, vertical) {
+  const W = vertical ? 128 : Math.max(160, word.length * 90);
+  const H = vertical ? Math.max(180, word.length * 110) : 140;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  // 面板底色(半透明深色 + 边框霓虹管)
+  ctx.fillStyle = 'rgba(8,10,18,0.78)';
+  ctx.fillRect(6, 6, W - 12, H - 12);
+  ctx.lineWidth = 5; ctx.strokeStyle = color;
+  ctx.shadowColor = color; ctx.shadowBlur = 16;
+  ctx.strokeRect(6, 6, W - 12, H - 12);
+  // 文字(发光)
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = color;
+  ctx.font = `bold ${Math.floor(Math.min(W, H) * (vertical ? 0.62 : 0.55))}px "Microsoft YaHei", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (vertical) {
+    const step = (H - 30) / word.length;
+    for (let i = 0; i < word.length; i++) ctx.fillText(word[i], W / 2, 18 + step * (i + 0.5));
+  } else {
+    ctx.fillText(word, W / 2, H / 2 + 4);
+  }
+  // 二次描亮中心
+  ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  if (vertical) {
+    const step = (H - 30) / word.length;
+    for (let i = 0; i < word.length; i++) ctx.fillText(word[i], W / 2, 18 + step * (i + 0.5));
+  } else {
+    ctx.fillText(word, W / 2, H / 2 + 4);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  return { tex, aspect: W / H };
+}
+
+function buildNeonSigns(facades, roofs) {
+  const designs = [];
+  for (let i = 0; i < 16; i++) {
+    const word = NEON_WORDS[i % NEON_WORDS.length];
+    const color = NEON_COLORS[i % NEON_COLORS.length];
+    const vertical = word.length <= 3 && Math.random() < 0.6;
+    const { tex, aspect } = makeNeonTexture(word, color, vertical);
+    designs.push({ mat: new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }), vertical, aspect });
+  }
+  const place = (d, x, y, z, rotY, scale) => {
+    const hgt = d.vertical ? rand(3.2, 5.2) : rand(1.6, 2.4);
+    const wdt = hgt * d.aspect;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(wdt * scale, hgt * scale), d.mat);
+    m.position.set(x, y, z);
+    m.rotation.y = rotY;
+    scene.add(m);
+  };
+  /* 立面招牌: 优先贴在离街区边缘最近(最临街)的墙面 */
+  const faces = [
+    { rot: 0,          dx: 0,  dz: 1,  expo: a => (a.cz + 23) - (a.z + a.d / 2) },
+    { rot: Math.PI,    dx: 0,  dz: -1, expo: a => (a.z - a.d / 2) - (a.cz - 23) },
+    { rot: Math.PI/2,  dx: 1,  dz: 0,  expo: a => (a.cx + 23) - (a.x + a.w / 2) },
+    { rot: -Math.PI/2, dx: -1, dz: 0,  expo: a => (a.x - a.w / 2) - (a.cx - 23) }
+  ];
+  for (const a of facades.slice(0, 110)) {
+    let best = faces[0], bv = -1;
+    for (const f of faces) { const v = f.expo(a); if (v > bv) { bv = v; best = f; } }
+    const d = pick(designs);
+    const off = 0.16;
+    const px = a.x + best.dx * (a.w / 2 + off * Math.abs(best.dx));
+    const pz = a.z + best.dz * (a.d / 2 + off * Math.abs(best.dz));
+    place(d, px, a.h * rand(0.42, 0.72), pz, best.rot, rand(0.9, 1.5));
+  }
+  /* 屋顶大牌: 立在楼顶边缘 */
+  for (const a of roofs.slice(0, 26)) {
+    const d = pick(designs.filter(x => !x.vertical));
+    const rot = pick([0, Math.PI/2, Math.PI, -Math.PI/2]);
+    place(d, a.x, a.h + 1.9, a.z, rot, rand(1.6, 2.6));
+  }
+}
+
+/* ---- 红绿灯网格 ---- */
+function buildTrafficLightMeshes(aspectGeoms) {
+  window.__tlMats = { NS: {}, EW: {} };
+  for (const o of ['NS', 'EW']) {
+    for (const c of ['red', 'yellow', 'green']) {
+      const mat = new THREE.MeshBasicMaterial({ color: TL_COLORS[c], transparent: true, opacity: 0.12 });
+      const geo = THREE.BufferGeometryUtils.mergeBufferGeometries(aspectGeoms[o][c]);
+      scene.add(new THREE.Mesh(geo, mat));
+      window.__tlMats[o][c] = mat;
+    }
+  }
+}
+
+function updateTrafficLights() {
+  const t = worldT % 12;
+  let ns, ew;
+  if (t < 5)       { ns = 'green';  ew = 'red'; }
+  else if (t < 6)  { ns = 'yellow'; ew = 'red'; }
+  else if (t < 11) { ns = 'red';    ew = 'green'; }
+  else             { ns = 'red';    ew = 'yellow'; }
+  tlPhase.NS = ns; tlPhase.EW = ew;
+  for (const o of ['NS', 'EW'])
+    for (const c of ['red', 'yellow', 'green'])
+      window.__tlMats[o][c].opacity = (tlPhase[o] === c) ? 1 : 0.12;
+}
+
+function distToNextLine(x, z, dir) {         // 沿行驶方向到下一条路口线的距离
+  let best = null;
+  const horiz = dir[0] !== 0;
+  const sgn = horiz ? Math.sign(dir[0]) : Math.sign(dir[1]);
+  for (let i = 0; i <= GRID; i++) {
+    const lc = lineCoord(i);
+    const d = (horiz ? (lc - x) : (lc - z)) * sgn;
+    if (d > 0.5 && (best === null || d < best)) best = d;
+  }
+  return best;
+}
+
+/* ---- 楼顶红色警示灯 ---- */
+function buildBeacons(posArray) {
+  if (!posArray.length) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(posArray, 3));
+  window.__beacons = new THREE.Points(geo, new THREE.PointsMaterial({
+    color: 0xff3030, size: 3.2, transparent: true, opacity: 0.2, depthWrite: false
+  }));
+  scene.add(window.__beacons);
+}
+
+/* ---- 飘云 ---- */
+function buildClouds() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const ctx = c.getContext('2d');
+  for (let i = 0; i < 9; i++) {
+    const x = rand(30, 226), y = rand(30, 98), r = rand(18, 44);
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.55)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  window.__cloudMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.5, depthWrite: false });
+  window.__clouds = [];
+  for (let i = 0; i < 12; i++) {
+    const s = new THREE.Sprite(window.__cloudMat);
+    s.scale.set(rand(150, 300), rand(60, 120), 1);
+    s.position.set(rand(-HALF - 250, HALF + 250), rand(170, 260), rand(-HALF - 250, HALF + 250));
+    scene.add(s);
+    window.__clouds.push(s);
+  }
+}
+
+function updateClouds(dt) {
+  if (!window.__clouds) return;
+  for (const s of window.__clouds) {
+    s.position.x += 3.2 * dt;
+    if (s.position.x > HALF + 350) s.position.x = -HALF - 350;
+  }
 }
 
 /* =========================================================================
@@ -375,6 +594,19 @@ function makeCar(color) {
     const tl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.34), tlMat);
     tl.position.set(-2.26, 1.0, hz);
     g.add(tl);
+  }
+  /* v1.1: 头灯/尾灯光晕(共享材质, 夜间点亮) */
+  for (const hz of [0.65, -0.65]) {
+    const s = new THREE.Sprite(headGlowMat);
+    s.scale.set(2.5, 2.5, 1);
+    s.position.set(2.42, 0.95, hz);
+    g.add(s);
+  }
+  for (const hz of [0.7, -0.7]) {
+    const s = new THREE.Sprite(tailGlowMat);
+    s.scale.set(2.0, 2.0, 1);
+    s.position.set(-2.42, 1.0, hz);
+    g.add(s);
   }
   g.userData = { wheels, hlMat, tlMat };
   return g;
@@ -481,9 +713,9 @@ function initEntities() {
   for (let i = 0; i < 8; i++) spawnCar(false);     // 路边停的车
   for (let i = 0; i < 42; i++) spawnPed();
 
-  /* 玩家出生点旁边的专属座驾 */
+  /* 玩家出生点旁边的专属座驾(紧邻, 按E即上) */
   const startCar = spawnCar(false);
-  startCar.group.position.set(player.pos.x + 6, 0, player.pos.z);
+  startCar.group.position.set(player.pos.x + 5, 0, player.pos.z);
   startCar.heading = Math.PI / 2;
   startCar.group.rotation.y = startCar.heading - Math.PI / 2;
 }
@@ -575,11 +807,24 @@ function updateDayNight(dt) {
   moonDisc.visible = elev < 0.1;
 
   const night = 1 - daylight;
+  window.__night = night;
   window.__stars.material.opacity = night * 0.9;
   window.__stars.position.copy(camera.position);
   window.__lampHeads.material.emissiveIntensity = night * 1.6;
   window.__lampGlows.material.opacity = night * 0.75;
   buildingMatNight(night);
+
+  /* v1.1: 云 / 警示灯 / 车灯光晕 */
+  if (window.__cloudMat) {
+    window.__cloudMat.opacity = 0.07 + daylight * 0.5;
+    window.__cloudMat.color.setScalar(0.3 + 0.7 * daylight + sunsetW * 0.15);
+  }
+  if (window.__beacons) {
+    const pulse = 0.45 + 0.55 * Math.abs(Math.sin(worldT * 1.8));
+    window.__beacons.material.opacity = (0.12 + 0.88 * night) * pulse;
+  }
+  headGlowMat.opacity = night * 0.85;
+  tailGlowMat.opacity = night * 0.55;
 
   /* 玩家车大灯(夜间) */
   if (player.mode === 'car' && player.car) {
@@ -626,6 +871,18 @@ function initAudio() {
   osc.connect(lp); osc2.connect(lp); lp.connect(g); g.connect(audio.master);
   osc.start(); osc2.start();
   audio.engine = { osc, osc2 }; audio.engineGain = g;
+
+  /* v1.1: 轮胎打滑白噪声(常驻, 增益控制) */
+  const nb = audio.ctx.createBuffer(1, audio.ctx.sampleRate, audio.ctx.sampleRate);
+  const nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const nsrc = audio.ctx.createBufferSource(); nsrc.buffer = nb; nsrc.loop = true;
+  const bp = audio.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.8;
+  const ng = audio.ctx.createGain(); ng.gain.value = 0;
+  nsrc.connect(bp); bp.connect(ng); ng.connect(audio.master);
+  nsrc.start();
+  audio.skid = ng;
+
   startMusic();
 }
 
@@ -827,7 +1084,7 @@ function tryToggleVehicle() {
     return;
   }
   // 找最近的车
-  let best = null, bestD = 5.5;
+  let best = null, bestD = 6;
   for (const c of cars) {
     const d = player.pos.distanceTo(c.group.position);
     if (d < bestD) { best = c; bestD = d; }
@@ -891,6 +1148,11 @@ function updatePlayerCar(dt) {
     if (w.front) w.mesh.rotation.y = -steer * 0.45;
   }
 
+  /* v1.1: 刹车灯 + 轮胎打滑音 */
+  c.group.userData.tlMat.emissiveIntensity =
+    (back || (hand && Math.abs(c.speed) > 6)) ? 1.4 : 0.3 + (window.__night || 0) * 0.4;
+  if (audio.skid) audio.skid.gain.value = (hand && Math.abs(c.speed) > 9) ? 0.2 : 0;
+
   // 引擎音
   if (audio.engineGain) {
     const sp = Math.abs(c.speed);
@@ -945,6 +1207,14 @@ function updateAICars(dt) {
     const pdx = px.x - c.group.position.x, pdz = px.z - c.group.position.z;
     const pAlong = pdx * fx + pdz * fz, pSide = Math.abs(pdx * fz - pdz * fx);
     if (pAlong > 0 && pAlong < 10 && pSide < 2.6) blocked = true;
+
+    /* v1.1: 遵守红绿灯(黄灯太近则通过) */
+    const axis = c.dir[0] !== 0 ? 'EW' : 'NS';
+    const state = tlPhase[axis];
+    if (state !== 'green') {
+      const dLine = distToNextLine(c.group.position.x, c.group.position.z, c.dir);
+      if (dLine !== null && dLine > 2.5 && dLine < 14 && !(state === 'yellow' && dLine < 4)) blocked = true;
+    }
 
     c.targetSpeed = blocked ? 0 : rand(8, 13);
     c.brake = Math.max(0, c.brake - dt * 2);
@@ -1056,7 +1326,9 @@ function updatePeds(dt) {
  * ========================================================================= */
 const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3(0, 40, 80);
+let CAM_LOCKED = false;      // 测试用: 锁定相机(overview)
 function updateCamera(dt) {
+  if (CAM_LOCKED) return;
   let tx, tz, th, dist, height;
   if (player.mode === 'car') {
     tx = player.car.group.position.x; tz = player.car.group.position.z; th = player.car.heading;
@@ -1182,7 +1454,10 @@ function updateHUD(dt) {
   const speedo = document.getElementById('speedo');
   if (player.mode === 'car') {
     speedo.style.display = 'block';
-    document.getElementById('speed-val').textContent = Math.round(Math.abs(player.car.speed) * 3.6);
+    const kmh = Math.round(Math.abs(player.car.speed) * 3.6);
+    const sv = document.getElementById('speed-val');
+    sv.textContent = kmh;
+    sv.classList.toggle('hot', kmh > 100);
     document.getElementById('gear-label').textContent = player.car.speed < -0.3 ? 'R' : (player.car.speed < 0.15 ? 'N' : 'D');
   } else {
     speedo.style.display = 'none';
@@ -1193,6 +1468,22 @@ function updateHUD(dt) {
  * 14. 主循环
  * ========================================================================= */
 let paused = false, started = false;
+
+/* v1.1: 性能自适应(开局 5 秒采样, 低帧自动降级一次) */
+const perf = { t: 0, frames: 0, done: false };
+function updatePerf(dt) {
+  if (perf.done || !started) return;
+  perf.t += dt; perf.frames++;
+  if (perf.t >= 5) {
+    const fps = perf.frames / perf.t;
+    perf.done = true;
+    if (fps < 45) {
+      renderer.setPixelRatio(1);
+      if (fps < 28) sunLight.castShadow = false;
+      showMsg('已启用性能模式', `检测到 ${Math.round(fps)} FPS, 已自动优化画质`);
+    }
+  }
+}
 
 buildCity();
 initEntities();
@@ -1209,6 +1500,17 @@ document.getElementById('intro').addEventListener('click', startGame);
 /* 自动化测试: ?autostart=1 */
 if (location.search.indexOf('autostart') >= 0) setTimeout(startGame, 100);
 if (location.search.indexOf('night') >= 0) dayTime = 22 / 24;   // 测试: 直接跳到夜晚
+if (location.search.indexOf('overview') >= 0) {                 // 测试: 高空俯瞰
+  CAM_LOCKED = true;
+  camera.position.set(230, 260, 230);
+  camera.lookAt(0, 0, 0);
+}
+if (location.search.indexOf('street') >= 0) {                   // 测试: 街景(建筑立面+招牌)
+  player.pos.set(lineCoord(6) + 2, 0, 90);
+  player.heading = Math.PI;
+  player.mesh.position.copy(player.pos);
+  player.mesh.rotation.y = player.heading;
+}
 
 let lastT = performance.now();
 function loop() {
@@ -1218,6 +1520,11 @@ function loop() {
   lastT = now;
   if (dt > 0.05) dt = 0.05;
   if (!started || paused) { renderer.render(scene, camera); return; }
+
+  worldT += dt;
+  updateTrafficLights();
+  updateClouds(dt);
+  updatePerf(dt);
 
   if (player.mode === 'car') updatePlayerCar(dt); else updatePlayerFoot(dt);
   updateAICars(dt);
