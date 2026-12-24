@@ -18,6 +18,8 @@
 - **警察追捕系统** — 撞人 / 劫车 / 危险驾驶累积 1–5 通缉星，最多 4 辆警车 AI 追击与红蓝警灯、近距离警笛；被拦停扣罚金，远离警车并放慢速度可逐星脱警
 - **车辆损坏与爆炸** — 碰撞掉血 → 冒烟 → 起火 → 爆炸，右上车体状态条；爆毁或被拦停时玩家被弹出车外，AI 车延迟重生保持车流
 - **动态天气系统**（v1.2）— 晴 / 雨 / 雾自动轮转，`R` 手动切换；雨天 2600 条雨幕 + 湿滑路面霓虹倒影 + 程序化雨声/雷声；雾天能见度、灯晕、星空与天空联动
+- **移动端触屏**（v1.2）— 检测触屏自动切换为虚拟摇杆 + 油门/刹车/手刹 + 上下车/任务/喇叭/暂停/帮助/天气键，支持多点触控；`?touch=1` 可在桌面强制开启
+- **湿滑驾驶与雨刷**（v1.2）— 雨天抓地力按雨势折减（满雨 0.73，转向变钝、减速变缓，手刹漂移更明显），车内周期性雨刷音效；晴天操控与原版完全一致
 - **性能优化** — 几何合并（数千建筑仅 ~10 个 draw call）、InstancedMesh 树木、阴影相机跟随；新增粒子亦合并为单个 Points
 
 ## 操作 / Controls
@@ -34,6 +36,7 @@
 | `H` | 帮助面板 |
 | `P` | 暂停 |
 | `R` | 切换天气（晴 / 雨 / 雾） |
+| 触屏 | 自动显示虚拟摇杆与按键，含天气切换键 |
 
 ## 运行 / Run
 
@@ -49,6 +52,7 @@
 - `?overview=1` / `?street=1` — 俯瞰相机 / 临街视角
 - `?rain=1` / `?fog=1` / `?storm=1` / `?clear=1` — 直接进入对应天气，可叠加 `?night=1`
 - `?weather=rain|fog|clear|storm` — 与上一条等价，便于脚本拼接
+- `?touch=1` — 强制开启触屏控件（桌面 QA / 混合设备）；`NEON.touch.debug()` 查看摇杆与按键状态
 
 天气系统对外接口：`window.Weather.info()` / `set('rain')` / `cycle()`；真机验证报告见 `docs/qa/weather_v1.2/report.json`。
 
@@ -62,10 +66,14 @@ js/game.js              核心游戏逻辑（~1234 行，单文件无模块化�
 js/damage.js            车辆损坏与爆炸系统（独立系统文件，零侵入挂载）
 js/wanted.js            警察追捕系统（独立系统文件，零侵入挂载）
 js/weather.js           天气系统 v1.2（独立系统文件，零侵入挂载）
+js/wetdrive.js          湿滑驾驶与雨刷音效（只读 Weather.state 的补充系统）
+js/touch.js             移动端触屏（独立系统文件，样式与 DOM 自注入）
 docs/qa/weather_v1.2/   天气验证截图与报告（真 GPU 性能 + 软渲视觉回归）
 ```
 
 > **v1.1/v1.2 扩展方式**：`damage.js` / `wanted.js` / `weather.js` 在 `game.js` 之后加载，通过包装 `window` 上的顶层函数接入主循环，**不修改 `game.js` 任何一行**、不引入依赖；前两者通过 `window.NEON` 事件总线通信。新增系统可沿用同样方式，或订阅 `NEON.onCrime(type, data)` 获取撞人 / 劫车 / 爆炸等事件。
+>
+> **v1.2 补充**：`wetdrive.js` 只读 `window.Weather.state.rain` 包装 `updatePlayerCar`，补齐雨刷音效与湿滑物理；`touch.js` 把状态写入共享 `keys` 并派发 `KeyboardEvent` 复用原生逻辑（含天气键派发 `KeyR`）。两者 CSS/DOM 自注入，`index.html` 只追加 `<script>` 标签。接口：`NEON.wetdrive.debug()`、`NEON.touch.setEnabled/debug()`。
 
 关键实现：
 - **城市生成**：按街区切分地块 → 每栋楼一个 BoxGeometry → 统一 UV 缩放（窗户按真实尺寸重复）→ 顶点色 → 合并为单个 Mesh
