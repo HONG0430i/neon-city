@@ -1,0 +1,198 @@
+{
+  "project": "neon-city",
+  "feature": "ROADMAP #4 天气系统 v1.2",
+  "date": "2026-12-24",
+  "environment": {
+    "browser": "Microsoft Edge headless=new, CDP",
+    "viewport": "1280x800",
+    "page": "index.html?<scenario>&autostart=1",
+    "qaMethod": "navigate -> wait window.started -> QA-only: hide intro overlay, clear welcome toast, snap follow camera via updateCamera(30) -> 2 rAF -> measure"
+  },
+  "visual": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "note": "SwiftShader software rasterizer: functional/visual evidence only; software fps is not performance acceptance.",
+    "scenarios": [
+      {
+        "name": "01_clear_day",
+        "type": "clear",
+        "storm": false,
+        "rain": 0,
+        "fog": 0,
+        "fogNear": 170,
+        "fogFar": 800,
+        "chip": "◆ 天气 · 晴",
+        "drawCalls": 283,
+        "triangles": 111570,
+        "camY": 3.8
+      },
+      {
+        "name": "02_rain_day",
+        "type": "rain",
+        "storm": false,
+        "rain": 0.9,
+        "fog": 0.16,
+        "fogNear": 124.1,
+        "fogFar": 525.7,
+        "chip": "◆ 天气 · 雨",
+        "drawCalls": 280,
+        "triangles": 111136,
+        "camY": 3.8
+      },
+      {
+        "name": "03_fog_day",
+        "type": "fog",
+        "storm": false,
+        "rain": 0,
+        "fog": 0.95,
+        "fogNear": 25.6,
+        "fogFar": 213.4,
+        "chip": "◆ 天气 · 雾",
+        "drawCalls": 266,
+        "triangles": 111346,
+        "camY": 3.8
+      },
+      {
+        "name": "04_rain_night",
+        "type": "rain",
+        "storm": false,
+        "rain": 0.9,
+        "fog": 0.16,
+        "fogNear": 67,
+        "fogFar": 387,
+        "chip": "◆ 天气 · 雨",
+        "drawCalls": 326,
+        "triangles": 112360,
+        "camY": 3.8
+      },
+      {
+        "name": "05_fog_night",
+        "type": "fog",
+        "storm": false,
+        "rain": 0,
+        "fog": 0.95,
+        "fogNear": 17.8,
+        "fogFar": 190,
+        "chip": "◆ 天气 · 雾",
+        "drawCalls": 312,
+        "triangles": 111808,
+        "camY": 3.8
+      },
+      {
+        "name": "06_storm_night",
+        "type": "rain",
+        "storm": true,
+        "rain": 1,
+        "fog": 0.32,
+        "fogNear": 53.7,
+        "fogFar": 312.4,
+        "chip": "◆ 天气 · 雷雨",
+        "drawCalls": 325,
+        "triangles": 112942,
+        "camY": 3.8
+      }
+    ],
+    "interaction": {
+      "before": {
+        "mode": "foot",
+        "x": -4,
+        "z": -4,
+        "speed": 0
+      },
+      "afterEnter": {
+        "mode": "car",
+        "hasCar": true,
+        "speed": 0
+      },
+      "afterDrive": {
+        "mode": "car",
+        "x": 1.8501041144295696,
+        "z": -4,
+        "speed": 3.260369820788777,
+        "kmh": 12
+      },
+      "afterExit": {
+        "mode": "foot",
+        "hasCar": false
+      },
+      "afterR": {
+        "type": "rain",
+        "chip": "◆ 天气 · 雨"
+      }
+    },
+    "errors": [],
+    "warnings": "Only AudioContext autoplay warnings emitted by game.js music scheduler (headless has no user gesture). weather.js emits none after its audio guard; first pointer/key gesture resumes the context."
+  },
+  "performance": {
+    "renderer": {
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Laptop GPU (0x00002D58) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "vendor": "Google Inc. (NVIDIA)"
+    },
+    "note": "Real NVIDIA GPU via ANGLE D3D11 in headless Edge. rAF is compositor-capped at 240 Hz; uncapped fps is >= the reported value, so the 60 FPS medium-machine contract has large headroom.",
+    "scenarios": [
+      {
+        "name": "clear_day",
+        "fps": 240.1,
+        "drawCalls": 326,
+        "triangles": 111818,
+        "chip": "◆ 天气 · 晴",
+        "errors": 0
+      },
+      {
+        "name": "rain_day",
+        "fps": 239.2,
+        "drawCalls": 320,
+        "triangles": 111964,
+        "chip": "◆ 天气 · 雨",
+        "errors": 0
+      },
+      {
+        "name": "fog_day",
+        "fps": 240.2,
+        "drawCalls": 322,
+        "triangles": 112470,
+        "chip": "◆ 天气 · 雾",
+        "errors": 0
+      },
+      {
+        "name": "rain_night",
+        "fps": 239.7,
+        "drawCalls": 351,
+        "triangles": 112686,
+        "chip": "◆ 天气 · 雨",
+        "errors": 0
+      },
+      {
+        "name": "fog_night",
+        "fps": 239.7,
+        "drawCalls": 367,
+        "triangles": 112836,
+        "chip": "◆ 天气 · 雾",
+        "errors": 0
+      },
+      {
+        "name": "storm_night",
+        "fps": 240.2,
+        "drawCalls": 266,
+        "triangles": 110732,
+        "chip": "◆ 天气 · 雷雨",
+        "errors": 0
+      }
+    ],
+    "drive": {
+      "fps": 233.8,
+      "kmh": 85,
+      "drawCalls": 216,
+      "mode": "car",
+      "weather": "◆ 天气 · 雨"
+    }
+  },
+  "artifacts": [
+    "01_clear_day.jpg",
+    "02_rain_day.jpg",
+    "03_fog_day.jpg",
+    "04_rain_night.jpg",
+    "05_fog_night.jpg",
+    "06_storm_night.jpg",
+    "07_drive_rain_night.jpg"
+  ]
+}
