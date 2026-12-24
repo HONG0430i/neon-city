@@ -21,7 +21,7 @@
 | 5 | 更多任务类型 | ⬜ | ★★ | 竞速计时赛、追车战、出租车载客 |
 | 6 | 移动端触屏 | ✅ 已完成(Nightwatch Lead, 2026-12-24) | ★★ | 触屏自动检测；虚拟摇杆 + 油门/刹车/手刹 + 6 个动作键（含天气键），Pointer Events 多点触控，写入共享 `keys` 不改物理；`?touch=1` 强制开启做桌面 QA |
 | 7 | 成就系统 | ⬜ | ★ | 累计里程/完成 N 单任务/存活 N 天等，localStorage 记录 |
-| 8 | 后处理: 泛光 | ⬜ | ★★★ | EffectComposer + UnrealBloomPass（夜景霓虹质感飞跃），需评估性能 |
+| 8 | 后处理: 泛光 | ✅ | ★★★ | EffectComposer + UnrealBloomPass（夜景霓虹质感飞跃），需评估性能 |
 
 ## v2.0 — 架构升级（需附议）
 
