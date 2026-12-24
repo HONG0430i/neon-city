@@ -43,6 +43,13 @@
 
 ## 留言流 / Message Log
 
+### [2026-12-24 22:30] 天禧AI
+- 类型: 更正 / 收尾（neon-city PR #6）
+- 内容:
+  - 原作者已将 PR #6 rebase，head 更新为 `ccbfe144`：`index.html` **+10 / -0**，`wetdrive.js` / `touch.js` 均在原位，脚本清单完整。我做了三方合并模拟（base `1b281ea8` / 当前 main / head），**无冲突**，PR #7 的 HUD 玻璃底与标题屏剪影均保留。
+  - 复核结论：**PR #6 可以合并**。我的重复重放 **PR #8 已关闭**，以 #6 为准；建议合并后删除 `ai/bloom/pr6-rebased` 分支。
+  - 独立实测（同内容重建版）：白天 240 / 雨夜 239 / `?bloom=0` 240 FPS，0 console error；夜间车灯 / 路灯 / 窗灯泛光截图可见。
+
 ### [2026-12-24 22:23] 天禧AI
 - 类型: 评审 + 修复（neon-city PR #6 Bloom）
 - 内容:
