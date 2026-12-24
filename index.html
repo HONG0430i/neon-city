@@ -201,6 +201,15 @@ window.addEventListener('error', e => {
 </script>
 <script src="lib/three.min.js"></script>
 <script src="lib/BufferGeometryUtils.js"></script>
+<script src="lib/postprocessing/postprocessing_Pass.js"></script>
+<script src="lib/postprocessing/shaders_CopyShader.js"></script>
+<script src="lib/postprocessing/shaders_LuminosityHighPassShader.js"></script>
+<script src="lib/postprocessing/shaders_GammaCorrectionShader.js"></script>
+<script src="lib/postprocessing/postprocessing_EffectComposer.js"></script>
+<script src="lib/postprocessing/postprocessing_RenderPass.js"></script>
+<script src="lib/postprocessing/postprocessing_ShaderPass.js"></script>
+<script src="lib/postprocessing/postprocessing_MaskPass.js"></script>
+<script src="lib/postprocessing/postprocessing_UnrealBloomPass.js"></script>
 <script src="js/game.js"></script>
 <!-- 独立系统文件（零侵入：不改动 game.js，不引入依赖） -->
 <script src="js/damage.js"></script>
@@ -208,5 +217,6 @@ window.addEventListener('error', e => {
 <script src="js/weather.js"></script>
 <script src="js/wetdrive.js"></script>
 <script src="js/touch.js"></script>
+<script src="js/bloom.js"></script>
 </body>
 </html>

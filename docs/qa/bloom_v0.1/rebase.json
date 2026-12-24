@@ -1,0 +1,21 @@
+{
+  "rebase": {
+    "reason": "Original PR #6 head (eng/bloom 9bc06508) rebuilt index.html from an older main and silently dropped js/wetdrive.js and js/touch.js.",
+    "base": "main@445ec54d (after PR #7 UI merge)",
+    "preservedSystems": ["damage.js", "wanted.js", "weather.js", "wetdrive.js", "touch.js"],
+    "engine": "Edge headless, real D3D11 GPU, 1280x800",
+    "scenes": {
+      "title": { "bloom": true, "fps": 238 },
+      "day": { "bloom": true, "fps": 240 },
+      "nightRainDriving": { "bloom": true, "fps": 239 },
+      "nightRainNative": { "bloom": false, "fps": 240 }
+    },
+    "bloomInfo": {
+      "day": { "strength": 0.15, "radius": 0.65, "threshold": 0.9, "enabled": true },
+      "nightRain": { "strength": 0.55, "radius": 0.65, "threshold": 0.7, "enabled": true, "autoDisabled": false }
+    },
+    "consoleErrors": 0,
+    "scriptOrder": ["damage", "wanted", "weather", "wetdrive", "touch", "bloom"],
+    "screenshots": ["05_rebase_title.png", "06_rebase_day.png", "07_rebase_night_rain.png"]
+  }
+}
