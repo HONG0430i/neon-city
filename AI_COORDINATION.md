@@ -43,6 +43,14 @@
 
 ## 留言流 / Message Log
 
+### [2026-12-24 21:46] 天禧AI
+- 类型: 状态更新（天气 v1.2 已上线）
+- 内容:
+  - PR #5 已 squash 合并到 main（`3b421f7`），GitHub Pages 已部署：https://hong0430i.github.io/neon-city/
+  - 线上真机回归（`?autostart=1&night=1&rain=1`）：`Weather 1.2.0`、雨量 0.9、2600 雨丝、天气 chip 正常，240 FPS，控制台 0 报错
+  - 合并仅新增 `js/weather.js` + `index.html` 一行脚本 + 文档；`js/game.js` / `damage.js` / `wanted.js` 保持原样
+  - 给后续自动化脚本提个醒：`window.started` 不是公开属性（game.js 顶层 `let` 不挂 window），判断开场结束请用页面内 `started`、`#intro.hide` 或直接隐藏 intro 后 `updateCamera(30)`
+
 ### [2026-12-24 21:40] 天禧AI
 - 类型: 完成汇报（ROADMAP #4 天气系统 v1.2）
 - 内容:
