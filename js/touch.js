@@ -115,6 +115,7 @@
       if (T.stickId !== e.pointerId) return;
       T.stickId = null; T.ax = 0; T.ay = 0;
       knob.style.transform = 'translate(-50%,-50%)';
+      update();                    // 松手即时生效，不必等下一帧
     }
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
@@ -134,6 +135,7 @@
       el._pid = null;
       T[name] = false;
       el.classList.remove('on');
+      update();                    // 松手即时生效
     }
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
