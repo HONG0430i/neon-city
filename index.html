@@ -23,7 +23,9 @@
              background: rgba(8,12,20,.72); box-shadow: 0 0 18px rgba(0,140,255,.25), inset 0 0 24px rgba(0,60,120,.25); }
   #compass { text-align: center; font-size: 11px; letter-spacing: 4px; color: #9fd4ff; margin-top: 3px; text-shadow: 0 0 6px rgba(0,150,255,.8); }
 
-  #stats { position: absolute; top: 16px; right: 18px; text-align: right; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  #stats { position: absolute; top: 16px; right: 18px; text-align: right; text-shadow: 0 1px 3px rgba(0,0,0,.8);
+           background: rgba(8,12,20,.42); border: 1px solid rgba(130,200,255,.18); border-radius: 10px;
+           padding: 8px 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   #stats .money { font-size: 26px; font-weight: 700; color: #7dffa0; letter-spacing: 1px;
                   text-shadow: 0 0 12px rgba(60,255,130,.5); }
   #stats .clock { font-size: 14px; color: #cfe2ff; margin-top: 2px; }
@@ -159,6 +161,43 @@ window.addEventListener('error', e => {
   d.textContent = 'ERROR: ' + e.message + ' @ ' + (e.filename||'') + ':' + e.lineno;
   document.body.appendChild(d);
 });
+</script>
+<script>
+/* 标题屏城市剪影：与游戏一致的低多边形霓虹天际线 */
+(function () {
+  const host = document.querySelector('#intro .cityscape');
+  if (!host) return;
+  const c = document.createElement('canvas');
+  c.width = 1440; c.height = 180;
+  c.style.cssText = 'width:100%;height:100%;display:block;';
+  host.appendChild(c);
+  const x = c.getContext('2d');
+  const sky = x.createLinearGradient(0, 0, 0, 180);
+  sky.addColorStop(0, 'rgba(16,27,51,0)');
+  sky.addColorStop(1, 'rgba(5,6,10,0.95)');
+  x.fillStyle = sky; x.fillRect(0, 0, 1440, 180);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const glow = ['#2ee6ff', '#ff2e7e', '#ffd94a', '#7dff5a'];
+  for (let px = -20; px < 1440;) {
+    const w = 26 + rnd() * 46, h = 42 + rnd() * 128;
+    x.fillStyle = '#0a1120';
+    x.fillRect(px, 180 - h, w, h);
+    x.strokeStyle = 'rgba(70,140,220,0.28)';
+    x.strokeRect(px + 0.5, 180 - h + 0.5, w - 1, h);
+    for (let wy = 180 - h + 8; wy < 168; wy += 13) {
+      for (let wx = px + 5; wx < px + w - 6; wx += 10) {
+        if (rnd() < 0.24) {
+          x.fillStyle = glow[(rnd() * glow.length) | 0];
+          x.globalAlpha = 0.35 + rnd() * 0.55;
+          x.fillRect(wx, wy, 4, 6);
+          x.globalAlpha = 1;
+        }
+      }
+    }
+    px += w + 4 + rnd() * 14;
+  }
+})();
 </script>
 <script src="lib/three.min.js"></script>
 <script src="lib/BufferGeometryUtils.js"></script>

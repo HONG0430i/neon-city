@@ -1,0 +1,90 @@
+{
+  "base": "1b281ea8cb62bb9d57788faf033d4ffcf72f6edd",
+  "baseMessage": "v1.2 weather + touch/wetdrive systems",
+  "supersedes": 4,
+  "changeSummary": [
+    "#stats 玻璃底（深色 .42 + 1px 边 + blur6 + padding）提升亮天空下 HUD 可读性",
+    "标题屏 #intro .cityscape 程序化霓虹天际线（1440x180 Canvas，固定种子）"
+  ],
+  "preserved": [
+    "damage.js",
+    "wanted.js",
+    "weather.js",
+    "wetdrive.js",
+    "touch.js",
+    "v1.1 暗角/玻璃拟态/favicon/速度表变色",
+    "v1.2 credit"
+  ],
+  "checks": {
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "titleCityscape": {
+      "canvas": "1440x180",
+      "opaquePct": 96.7,
+      "brightPixels": 2516
+    },
+    "hudGlass": {
+      "background": "rgba(8,12,20,.42)",
+      "border": "1px solid rgba(130,200,255,.18)",
+      "backdrop": "blur(6px)",
+      "clockContrast": "4.3 -> 7.5",
+      "fpsContrast": "1.47 -> 2.56 (color unchanged, follow-up)"
+    },
+    "mobile414": {
+      "statsInsideViewport": true,
+      "overlapsMinimap": false,
+      "overflowX": false
+    },
+    "gpuScenarios": [
+      {
+        "scenario": "clear_day",
+        "fps": 239.5,
+        "drawCalls": 346,
+        "triangles": 112988,
+        "errors": 0
+      },
+      {
+        "scenario": "rain_day",
+        "fps": 240.1,
+        "drawCalls": 222,
+        "triangles": 110442,
+        "errors": 0
+      },
+      {
+        "scenario": "fog_day",
+        "fps": 239.7,
+        "drawCalls": 274,
+        "triangles": 110994,
+        "errors": 0
+      },
+      {
+        "scenario": "rain_night",
+        "fps": 240.1,
+        "drawCalls": 285,
+        "triangles": 111542,
+        "errors": 0
+      },
+      {
+        "scenario": "fog_night",
+        "fps": 240.1,
+        "drawCalls": 292,
+        "triangles": 111306,
+        "errors": 0
+      },
+      {
+        "scenario": "storm_night",
+        "fps": 239.7,
+        "drawCalls": 240,
+        "triangles": 110972,
+        "errors": 0
+      }
+    ],
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Laptop GPU (0x00002D58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "evidence": [
+    "01_title.jpg",
+    "02_hud_day.jpg",
+    "03_hud_rain_night.jpg"
+  ],
+  "note": "原 PR #4 基于 cd56cd，head 相对当前 main 会删除通缉/损坏/天气/湿滑/触屏脚本；本分支只重放其两处真实意图，基于当前 main 重建。"
+}
