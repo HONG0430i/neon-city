@@ -1,0 +1,14 @@
+{
+  "engine": "Edge, desktop 1280x720 and mobile emulation 844x390",
+  "consoleErrors": 0,
+  "cases": {
+    "initialGift": "1 sedan granted",
+    "buySport": "money 5000 -> 3200, owned=2, duplicate purchase blocked",
+    "summon": "carsTotal 25 -> 26, car spawned 4.5m ahead, E enter ok, drive 57 km/h",
+    "repaint": "money 3200 -> 3080, sport paint -> 0x8a4fd9, summoned car color synced",
+    "persistence": "after reload money=3080, owned models and paint preserved",
+    "insufficientFunds": "money=0, buy button disabled, no charge",
+    "touchEntry": "garage-fab visible on touch device, tap opens panel"
+  },
+  "repro": "serve repo root statically, then: node repro.mjs (needs npm i --no-save playwright-core and local Edge); edit base URL port as needed"
+}
