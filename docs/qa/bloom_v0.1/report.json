@@ -1,0 +1,9 @@
+{
+  "engine": "Edge real GPU, 1440x810",
+  "consoleErrors": 0,
+  "baselineFps": { "day": 240, "night": 240 },
+  "bloomFps": { "day": 199, "night": 237, "rainNightDriving": 222 },
+  "autoTune": { "day": { "strength": 0.15, "threshold": 0.9 }, "night": { "strength": 0.55, "threshold": 0.7 }, "radius": 0.65 },
+  "autoDisabled": false,
+  "notes": "Zero changes to js/game.js; compatible with damage.js / wanted.js / weather.js; fallback to native render after 3s below 45fps"
+}
